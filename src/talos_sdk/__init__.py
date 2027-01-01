@@ -15,6 +15,7 @@ Example:
     ... )
 """
 
+from importlib.metadata import PackageNotFoundError, version
 from typing import TYPE_CHECKING, Any
 
 from .a2a_v1 import (
@@ -112,7 +113,10 @@ else:
         validate_team = _missing_optional_function("validate_team", "jsonschema", exc)
         validate_identity = _missing_optional_function("validate_identity", "jsonschema", exc)
 
-__version__ = "1.0.0"
+try:
+    __version__ = version("talos-sdk-py")
+except PackageNotFoundError:
+    __version__ = "0+unknown"
 
 # SDK Version Exports (required by VERSIONING.md)
 SDK_VERSION = __version__

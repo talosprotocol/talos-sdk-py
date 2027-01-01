@@ -2,9 +2,15 @@ import base64
 import hashlib
 import json
 import os
+from importlib.metadata import PackageNotFoundError, version
 from pathlib import Path
 
-from talos_sdk import CONTRACT_MANIFEST_HASH, SDK_VERSION, SUPPORTED_PROTOCOL_RANGE
+from talos_sdk import (
+    CONTRACT_MANIFEST_HASH,
+    SDK_VERSION,
+    SUPPORTED_PROTOCOL_RANGE,
+    __version__,
+)
 
 
 def _expected_contract_manifest_hash() -> str:
@@ -26,7 +32,11 @@ def _expected_contract_manifest_hash() -> str:
 
 
 def test_sdk_version_exports_are_present():
-    assert SDK_VERSION == "1.0.0"
+    try:
+        expected_version = version("talos-sdk-py")
+    except PackageNotFoundError:
+        expected_version = "0+unknown"
+    assert __version__ == SDK_VERSION == expected_version
     assert SUPPORTED_PROTOCOL_RANGE == ("1.0", "1.x")
 
 

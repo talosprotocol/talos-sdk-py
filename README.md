@@ -188,3 +188,7 @@ Licensed under the Apache License 2.0. See [LICENSE](LICENSE).
 Licensed under the Apache License 2.0. See [LICENSE](LICENSE).
 
 Licensed under the Apache License 2.0. See [LICENSE](LICENSE).
+
+### SDK identity
+
+`talos_sdk.__version__` and `talos_sdk.SDK_VERSION` report the installed `talos-sdk-py` distribution version. A source checkout without installed metadata reports `0+unknown`. Use `SUPPORTED_PROTOCOL_RANGE` to determine protocol compatibility.
