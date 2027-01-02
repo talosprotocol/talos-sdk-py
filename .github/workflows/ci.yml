@@ -64,3 +64,34 @@ jobs:
 
             - name: Run tests
               run: pytest -v --cov=talos_sdk --cov-report=term-missing
+
+            - name: Exercise the installed wheel outside the checkout
+              run: |
+                  temp_dir=$(mktemp -d)
+                  python -m build --wheel --outdir "$temp_dir"
+                  unset PYTHONPATH
+                  python -m venv "$temp_dir/venv"
+                  "$temp_dir/venv/bin/python" -m pip install "$TALOS_CONTRACTS_DIR/python" "$temp_dir"/*.whl
+                  mkdir "$temp_dir/tests"
+                  cp -R examples "$temp_dir/"
+                  cp tests/test_a2a_v1_live_interop_example.py "$temp_dir/tests/"
+                  cd "$temp_dir"
+                  unset TALOS_CONTRACTS_DIR
+                  venv/bin/python -m pip check
+                  venv/bin/talos-sdk --help
+                  venv/bin/python -I - <<'PY'
+                  import sys
+                  from importlib.metadata import version
+                  from pathlib import Path
+
+                  import talos_sdk
+                  from talos_sdk import TalosClient, Wallet
+
+                  assert Path(talos_sdk.__file__).resolve().is_relative_to(Path(sys.prefix))
+                  assert talos_sdk.SDK_VERSION == version("talos-sdk-py")
+                  client = TalosClient("wss://example.com", Wallet.generate())
+                  assert client.protocol_version() == "1.0"
+                  PY
+
+                  venv/bin/python -m pip install pytest
+                  venv/bin/python -I -m pytest -q tests

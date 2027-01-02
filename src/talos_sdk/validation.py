@@ -86,8 +86,9 @@ def validate_identity(identity: dict[str, Any], schema_type: str) -> None:
             # Format first error for the message
             err = errors[0]
             error_path = ".".join(map(str, err.path)) or "root"
+            validator_code = err.validator if isinstance(err.validator, str) else None
             msg = f"Validation failed for {schema_type}: {err.message} at {error_path}"
-            raise IdentityValidationError(msg, path=error_path, validator_code=err.validator)
+            raise IdentityValidationError(msg, path=error_path, validator_code=validator_code)
 
     except (ValidationError, Exception) as e:
         if isinstance(e, IdentityValidationError):

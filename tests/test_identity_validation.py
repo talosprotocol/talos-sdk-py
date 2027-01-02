@@ -1,10 +1,12 @@
 import json
 import os
 from pathlib import Path
+from unittest.mock import MagicMock
 
 import pytest
+from jsonschema import ValidationError
 
-from talos_sdk.validation import IdentityValidationError, validate_identity
+from talos_sdk.validation import _VALIDATORS, IdentityValidationError, validate_identity
 
 CONTRACTS_DIR = Path(
     os.environ.get(
@@ -71,3 +73,28 @@ def test_extra_property_rejection():
     }
     with pytest.raises(IdentityValidationError, match="Validation failed"):
         validate_identity(leaky_org, "org")
+
+
+def test_unset_validator(monkeypatch):
+    # Mock iter_errors to return a ValidationError with unset validator
+    mock_validator = MagicMock()
+    mock_validator.iter_errors.return_value = [
+        ValidationError(message="Test error", path=["test_path"])
+    ]
+    monkeypatch.setitem(_VALIDATORS, "test_schema", mock_validator)
+
+    with pytest.raises(IdentityValidationError, match="Validation failed") as exc_info:
+        validate_identity({}, "test_schema")
+    assert exc_info.value.validator_code is None
+
+def test_string_validator(monkeypatch):
+    # Mock iter_errors to return a ValidationError with string validator
+    mock_validator = MagicMock()
+    mock_validator.iter_errors.return_value = [
+        ValidationError(message="Test error", path=["test_path"], validator="test_validator")
+    ]
+    monkeypatch.setitem(_VALIDATORS, "test_schema", mock_validator)
+
+    with pytest.raises(IdentityValidationError, match="Validation failed") as exc_info:
+        validate_identity({}, "test_schema")
+    assert exc_info.value.validator_code == "test_validator"
